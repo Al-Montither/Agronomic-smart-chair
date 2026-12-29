@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Smart chair posture</title>
+<meta name="claude:search" content="Live posture monitor for a smart chair with four seat pressure pads and two back distance sensors, and no camera. Pick a simulated sitting position or connect a real chair, set a personal reference, and get reminders to sit back or stand up. Blue panel with a drawn sitter and a seat pressure map, then a timeline of the session and settings. An ergonomic or posture tracker dashboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1220);--ink:light-dark(#111a33,#eceffa);--soft:light-dark(#525b75,#a9b2cc);--line:light-dark(#d9dce6,#2b3350);
+--field:light-dark(#2450b8,#1b3678);--pale:light-dark(#bcd0ff,#a9c0f7);--off:#e8590c;--hot:#ff9a52;--ok:light-dark(#2450b8,#5b86e5);--none:light-dark(#e3e5ec,#262d45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1{font-size:16px;font-weight:600;margin:0}h2{font-size:26px;line-height:1.1;margin:0 0 6px}p{margin:0;max-width:66ch}
+.soft{color:var(--soft)}
+button,select,input{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;padding:0 14px}
+select{background:var(--bg);color:var(--ink)}button{cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#live{background:var(--field);color:#fff;padding-block:20px 24px}
+#live button{border-color:#ffffff70}#live button[aria-pressed=true]{background:#fff;color:#17357f}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between}
+#status{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:14px 0 6px;min-height:1.05em}
+#detail{min-height:3em;font-size:17px;color:#fff}
+.view{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:center;margin:4px 0 14px}
+svg{display:block;width:100%;height:auto;max-height:400px}svg text{font:600 14px "Familjen Grotesk",system-ui,sans-serif;fill:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row+.row{margin-top:12px}.row>span{margin-right:4px}
+#nudge{background:var(--off);color:#000}#nudge .in{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+#nudge{padding-block:14px;position:sticky;top:0;bottom:0;z-index:2}#nudge b{font-size:20px;display:block}#nudge button{border-color:#0008}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(28px,5vw,72px)}
+.meter{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.5em;gap:12px;align-items:center;min-height:44px}
+.meter i{display:block;height:10px;background:var(--none);border-radius:4px;position:relative}
+.meter i b{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--ok)}.meter i b.o{background:var(--off)}
+.meter i::after{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;width:2px;background:var(--ink)}
+.meter span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#line{display:flex;height:56px;gap:0;margin:18px 0 6px;background:var(--none);border-radius:4px;overflow:hidden}
+#line div{height:100%;border-right:1px solid var(--bg)}#line .good{background:var(--ok)}#line .off{background:var(--off)}#line .away,#line .unknown{background:var(--none)}
+#line div:hover{filter:brightness(1.15)}
+.ends{display:flex;justify-content:space-between;font-size:14px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:var(--c);vertical-align:-1px}.key{gap:6px 18px;margin-top:10px;font-size:15px}
+#mins{margin-top:18px;border-collapse:collapse;width:100%}#mins td,#mins th{padding:7px 0;border-top:1px solid var(--line);text-align:left;font-weight:400}#mins td{text-align:right;font-variant-numeric:tabular-nums}
+#log{list-style:none;margin:18px 0 0;padding:0}#log li{border-top:1px solid var(--line);padding:9px 0;display:flex;gap:16px}#log time{flex:0 0 5em;color:var(--soft)}
+label.f{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:16px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}label.f:first-of-type{margin-top:18px}
+.f input,.f select{width:100%}
+#calbar{height:10px;background:var(--none);border-radius:4px;margin:14px 0}#calbar b{display:block;height:100%;width:0;background:var(--ok);border-radius:4px}
+.gap{margin-top:16px}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}.view{grid-template-columns:minmax(0,1fr);gap:18px}svg{max-height:290px}#detail{min-height:4.5em}.meter{grid-template-columns:8em minmax(0,1fr) 4.6em}}
+</style></head><body>
+<main>
+<section class="band" id="live"><div class="in">
+ <div class="top"><h1>Smart chair posture</h1><span id="source"></span></div>
+ <div id="status" role="status"></div><p id="detail"></p>
+ <div class="view">
+  <svg id="side" viewBox="0 0 440 390" role="img" aria-label="Side view of the sitter, estimated from the sensors">
+   <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 285H290" stroke-width="16"/><path d="M215 293V345M160 368L215 345L270 368" stroke-width="8"/></g>
+   <g id="person" fill="none" stroke="var(--pale)" stroke-linecap="round" stroke-linejoin="round"><path id="leg" stroke-width="40"/><path id="torso" stroke-width="58"/><circle id="head" r="27" fill="var(--pale)" stroke="none"/></g>
+   <path d="M128 285C112 230 112 150 118 82" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+   <g id="beams" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"><path id="b0"/><path id="b1"/></g>
+   <text x="100" y="114" text-anchor="end">Upper</text><text id="g1" x="100" y="134" text-anchor="end"></text>
+   <text x="100" y="204" text-anchor="end">Lower</text><text id="g0" x="100" y="224" text-anchor="end"></text>
+  </svg>
+  <svg id="seat" viewBox="0 0 300 330" role="img" aria-label="Seat pressure map from above"></svg>
+ </div>
+ <div class="row" id="poses" role="group" aria-label="Simulated sitting position"></div>
+ <div class="row" id="simrow"><span>Speed</span><button data-speed="1">Real time</button><button data-speed="30">30 times</button></div>
+</div></section>
+<section class="band" id="nudge" role="alert" hidden><div class="in"><div><b id="ntitle"></b><span id="ntext"></span></div><div class="row"><button id="ok">Dismiss</button><button id="snooze">Snooze 15 min</button></div></div></section>
+<section class="band"><div class="in two">
+ <div><h2>Distance from your reference</h2><p class="soft">The upright mark is the limit. Past it for long enough, you get a reminder.</p><div id="meters" class="gap"></div></div>
+ <div><h2>Your reference</h2><p id="calmsg">Sit the way that feels well supported, then hold still for 8 seconds. Everything is compared with this, not with a textbook posture.</p><div id="calbar"><b></b></div><button class="main" id="cal">Set my reference</button></div>
+</div></section>
+<section class="band"><div class="in">
+ <h2 id="tl"></h2>
+ <div id="line" role="img" aria-label="Session timeline; the minutes are listed below"></div><div class="ends soft"><span id="t0"></span><span id="t1"></span></div>
+ <div class="row key"><span style="--c:var(--ok)">At reference</span><span style="--c:var(--off)">Off reference</span><span style="--c:var(--none)">Away</span></div>
+ <div class="two"><table id="mins" aria-label="Minutes in each position"></table><ul id="log" aria-label="Reminders sent"></ul></div>
+</div></section>
+<section class="band"><div class="in two">
+ <div><h2>Reminders</h2>
+  <label class="f" for="postureMin">Remind me after this many minutes off reference<input id="postureMin" type="number" min="0.5" max="60" step="0.5"></label>
+  <label class="f" for="breakMin">Remind me to stand after this many minutes<input id="breakMin" type="number" min="5" max="180"></label>
+  <label class="f" for="repeatMin">Wait at least this many minutes between reminders<input id="repeatMin" type="number" min="1" max="120"></label>
+  <label class="f" for="sensitivity">Sensitivity<select id="sensitivity"><option value="0.75">Relaxed</option><option value="1">Normal</option><option value="1.35">Strict</option></select></label>
+  <button id="notify" class="gap" hidden>Allow desktop notifications</button>
+ </div>
+ <div><h2>Real chair</h2><p id="hwmsg" class="soft"></p><button id="connect" class="gap" hidden>Connect chair</button>
+  <h2 style="margin-top:32px">Record training data</h2><p class="soft">Hold a position, record it with its label, and collect several people. This is what a learned model would need later.</p>
+  <div class="row gap"><select id="label" aria-label="Position being recorded"></select><button id="rec">Start recording</button><button id="copy" disabled>Copy CSV</button><button id="save" disabled hidden>Save CSV</button></div><p id="recmsg" class="gap soft" role="status">Nothing recorded yet.</p>
+ </div>
+</div></section>
+</main>
+<script src="engine.js"></script><script src="sim.js"></script><script src="app.js"></script>
+</body></html>
